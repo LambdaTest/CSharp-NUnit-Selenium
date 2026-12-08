@@ -17,9 +17,7 @@ With TestMu AI (Formerly LambdaTest), you can perform End-to-End (E2E) testing b
 
 ### Prerequisites
 
-- .NET SDK 2.1 or higher
-- NUnit framework
-- Selenium WebDriver for C#
+- [.NET SDK 8](https://dotnet.microsoft.com/download) or higher (Windows, macOS or Linux). NUnit and Selenium are restored from NuGet on the first run.
 - A TestMu AI (Formerly LambdaTest) account with your username and access key
 
 ### Setup
@@ -28,7 +26,6 @@ Clone and install dependencies:
 
 ```bash
 git clone https://github.com/LambdaTest/CSharp-NUnit-Selenium && cd CSharp-NUnit-Selenium
-nuget restore
 ```
 
 Set your credentials as environment variables.
@@ -43,22 +40,16 @@ export LT_ACCESS_KEY="YOUR_ACCESS_KEY"
 **Windows:**
 
 ```bash
-set LT_USERNAME="YOUR_USERNAME"
-set LT_ACCESS_KEY="YOUR_ACCESS_KEY"
+set LT_USERNAME=YOUR_USERNAME
+set LT_ACCESS_KEY=YOUR_ACCESS_KEY
 ```
 
 ### Run tests
 
-Build the solution in Visual Studio, then run from the Test Explorer. On Linux/macOS:
+The same command works on Windows, macOS and Linux. It runs the test on Chrome and Firefox (Windows 11) in parallel:
 
 ```bash
-nmake test
-```
-
-For parallel execution:
-
-```bash
-nmake all
+dotnet test
 ```
 
 View results on your TestMu AI dashboard.
