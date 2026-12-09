@@ -39,19 +39,24 @@ namespace NUnitSelenium
                 ["accessKey"] = RequiredEnv("LT_ACCESS_KEY"),
                 ["build"] = Environment.GetEnvironmentVariable("LT_BUILD") ?? "NUnit Selenium sample",
                 ["name"] = $"{TestContext.CurrentContext.Test.Name} on {browser} {version}, {os}",
-                ["w3c"] = true,
             };
             if (bool.TryParse(Environment.GetEnvironmentVariable("LT_TUNNEL"), out var tunnel) && tunnel)
             {
                 ltOptions["tunnel"] = true;
             }
 
-            DriverOptions options = browser == "firefox" ? new FirefoxOptions() : new ChromeOptions();
+            DriverOptions options = browser switch
+            {
+                "chrome" => new ChromeOptions(),
+                "firefox" => new FirefoxOptions(),
+                _ => throw new ArgumentException($"Unsupported browser '{browser}', use chrome or firefox"),
+            };
             options.BrowserVersion = version;
             options.PlatformName = os;
             options.AddAdditionalOption("LT:Options", ltOptions);
 
             driver = new RemoteWebDriver(HubUrl, options.ToCapabilities(), SessionStartTimeout);
+            driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
         }
 
         [Test]
@@ -59,8 +64,12 @@ namespace NUnitSelenium
         {
             driver!.Navigate().GoToUrl("https://www.testmuai.com/selenium-playground/todo-app/");
 
-            driver.FindElement(By.Name("li1")).Click();
-            driver.FindElement(By.Name("li2")).Click();
+            IWebElement first = driver.FindElement(By.Name("li1"));
+            IWebElement second = driver.FindElement(By.Name("li2"));
+            first.Click();
+            second.Click();
+            Assert.That(first.Selected, Is.True, "first todo is ticked after clicking it");
+            Assert.That(second.Selected, Is.True, "second todo is ticked after clicking it");
 
             driver.FindElement(By.Id("sampletodotext")).SendKeys("Yey, Let's add it to list");
             driver.FindElement(By.Id("addbutton")).Click();

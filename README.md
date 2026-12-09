@@ -17,12 +17,12 @@ With TestMu AI (Formerly LambdaTest), you can perform End-to-End (E2E) testing b
 
 ### Prerequisites
 
-- [.NET SDK 8](https://dotnet.microsoft.com/download) or higher (Windows, macOS or Linux). NUnit and Selenium are restored from NuGet on the first run.
+- [.NET SDK](https://dotnet.microsoft.com/download) 8 or newer (Windows, macOS or Linux). NUnit and Selenium are restored from NuGet on the first run.
 - A TestMu AI (Formerly LambdaTest) account with your username and access key
 
 ### Setup
 
-Clone and install dependencies:
+Clone the repo:
 
 ```bash
 git clone https://github.com/LambdaTest/CSharp-NUnit-Selenium && cd CSharp-NUnit-Selenium
@@ -37,12 +37,21 @@ export LT_USERNAME="YOUR_USERNAME"
 export LT_ACCESS_KEY="YOUR_ACCESS_KEY"
 ```
 
-**Windows:**
+**Windows (Command Prompt):**
 
-```bash
+```bat
 set LT_USERNAME=YOUR_USERNAME
 set LT_ACCESS_KEY=YOUR_ACCESS_KEY
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:LT_USERNAME="YOUR_USERNAME"
+$env:LT_ACCESS_KEY="YOUR_ACCESS_KEY"
+```
+
+Optional: set `LT_BUILD` to name the build on your dashboard.
 
 ### Run tests
 
@@ -62,11 +71,7 @@ To test locally hosted apps, set up the TestMu AI tunnel. OS-specific guides:
 - [Local Testing on macOS](https://www.testmuai.com/support/docs/local-testing-for-macos/)
 - [Local Testing on Linux](https://www.testmuai.com/support/docs/local-testing-for-linux/)
 
-Add the following to your capabilities:
-
-```js
-tunnel: true,
-```
+Start the tunnel, then turn it on for the test run with `LT_TUNNEL=true` (`export LT_TUNNEL=true`, `set LT_TUNNEL=true` or `$env:LT_TUNNEL="true"`) before `dotnet test`.
 
 ## Contributions
 
