@@ -17,18 +17,15 @@ With TestMu AI (Formerly LambdaTest), you can perform End-to-End (E2E) testing b
 
 ### Prerequisites
 
-- .NET SDK 2.1 or higher
-- NUnit framework
-- Selenium WebDriver for C#
+- [.NET SDK](https://dotnet.microsoft.com/download) 8 or newer (Windows, macOS or Linux). NUnit and Selenium are restored from NuGet on the first run.
 - A TestMu AI (Formerly LambdaTest) account with your username and access key
 
 ### Setup
 
-Clone and install dependencies:
+Clone the repo:
 
 ```bash
 git clone https://github.com/LambdaTest/CSharp-NUnit-Selenium && cd CSharp-NUnit-Selenium
-nuget restore
 ```
 
 Set your credentials as environment variables.
@@ -40,25 +37,28 @@ export LT_USERNAME="YOUR_USERNAME"
 export LT_ACCESS_KEY="YOUR_ACCESS_KEY"
 ```
 
-**Windows:**
+**Windows (Command Prompt):**
 
-```bash
-set LT_USERNAME="YOUR_USERNAME"
-set LT_ACCESS_KEY="YOUR_ACCESS_KEY"
+```bat
+set LT_USERNAME=YOUR_USERNAME
+set LT_ACCESS_KEY=YOUR_ACCESS_KEY
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:LT_USERNAME="YOUR_USERNAME"
+$env:LT_ACCESS_KEY="YOUR_ACCESS_KEY"
+```
+
+Optional: set `LT_BUILD` to name the build on your dashboard.
 
 ### Run tests
 
-Build the solution in Visual Studio, then run from the Test Explorer. On Linux/macOS:
+The same command works on Windows, macOS and Linux. It runs the test on Chrome and Firefox (Windows 11) in parallel:
 
 ```bash
-nmake test
-```
-
-For parallel execution:
-
-```bash
-nmake all
+dotnet test
 ```
 
 View results on your TestMu AI dashboard.
@@ -71,11 +71,7 @@ To test locally hosted apps, set up the TestMu AI tunnel. OS-specific guides:
 - [Local Testing on macOS](https://www.testmuai.com/support/docs/local-testing-for-macos/)
 - [Local Testing on Linux](https://www.testmuai.com/support/docs/local-testing-for-linux/)
 
-Add the following to your capabilities:
-
-```js
-tunnel: true,
-```
+Start the tunnel, then turn it on for the test run with `LT_TUNNEL=true` (`export LT_TUNNEL=true`, `set LT_TUNNEL=true` or `$env:LT_TUNNEL="true"`) before `dotnet test`.
 
 ## Contributions
 

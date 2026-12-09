@@ -1,37 +1,29 @@
 ﻿using System;
-using OpenQA.Selenium;
-using OpenQA.Selenium.Remote;
-using NUnit.Framework;
-using System.Threading;
 using System.Collections.Generic;
+using NUnit.Framework;
+using NUnit.Framework.Interfaces;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Firefox;
+using OpenQA.Selenium.Remote;
 
 namespace NUnitSelenium
 {
-    [TestFixture("chrome", "60", "Windows 10")]
-    [TestFixture("internet explorer", "11", "Windows 7")]
-    [TestFixture("firefox", "60", "Windows 7")]
-    [TestFixture("chrome", "71", "Windows 7")]
-    [TestFixture("internet explorer", "11", "Windows 10")]
-    [TestFixture("firefox", "58", "Windows 7")]
-    [TestFixture("chrome", "67", "Windows 7")]
-    [TestFixture("internet explorer", "10", "Windows 7")]
-    [TestFixture("firefox", "55", "Windows 7")]
-    [Parallelizable(ParallelScope.Children)]
+    // Two fixtures run in parallel, which fits the 2 parallel sessions of a free plan.
+    [TestFixture("chrome", "latest", "Windows 11")]
+    [TestFixture("firefox", "latest", "Windows 11")]
+    [Parallelizable(ParallelScope.Fixtures)]
     public class NUnitSeleniumSample
     {
-        public static string LT_USERNAME = Environment.GetEnvironmentVariable("LT_USERNAME") ==null ? "your username" : Environment.GetEnvironmentVariable("LT_USERNAME");
-        public static string LT_ACCESS_KEY = Environment.GetEnvironmentVariable("LT_ACCESS_KEY") == null ? "your accessKey" : Environment.GetEnvironmentVariable("LT_ACCESS_KEY");
-        public static bool tunnel = Boolean.Parse(Environment.GetEnvironmentVariable("LT_TUNNEL")== null ? "false" : Environment.GetEnvironmentVariable("LT_TUNNEL"));       
-        public static string build = Environment.GetEnvironmentVariable("LT_BUILD") == null ? "your build name" : Environment.GetEnvironmentVariable("LT_BUILD");
-        public static string seleniumUri = "https://hub.lambdatest.com:443/wd/hub";
+        private static readonly Uri HubUrl = new Uri("https://hub.lambdatest.com/wd/hub");
+        private static readonly TimeSpan SessionStartTimeout = TimeSpan.FromMinutes(10);
 
+        private readonly string browser;
+        private readonly string version;
+        private readonly string os;
+        private IWebDriver? driver;
 
-        ThreadLocal<IWebDriver> driver = new ThreadLocal<IWebDriver>();
-        private String browser;
-        private String version;
-        private String os;
-
-        public NUnitSeleniumSample(String browser, String version, String os)
+        public NUnitSeleniumSample(string browser, string version, string os)
         {
             this.browser = browser;
             this.version = version;
@@ -41,77 +33,72 @@ namespace NUnitSelenium
         [SetUp]
         public void Init()
         {
-            
-            DesiredCapabilities capabilities = new DesiredCapabilities();
-            capabilities.SetCapability(CapabilityType.BrowserName, browser);
-            capabilities.SetCapability(CapabilityType.Version, version);
-            capabilities.SetCapability(CapabilityType.Platform, os);
-
-            //Requires a named tunnel.
-            if (tunnel)
+            var ltOptions = new Dictionary<string, object>
             {
-                capabilities.SetCapability("tunnel", tunnel);
-            }
-            if (build != null)
+                ["username"] = RequiredEnv("LT_USERNAME"),
+                ["accessKey"] = RequiredEnv("LT_ACCESS_KEY"),
+                ["build"] = Environment.GetEnvironmentVariable("LT_BUILD") ?? "NUnit Selenium sample",
+                ["name"] = $"{TestContext.CurrentContext.Test.Name} on {browser} {version}, {os}",
+            };
+            if (bool.TryParse(Environment.GetEnvironmentVariable("LT_TUNNEL"), out var tunnel) && tunnel)
             {
-                capabilities.SetCapability("build", build);
+                ltOptions["tunnel"] = true;
             }
-          
-            capabilities.SetCapability("user", LT_USERNAME);
-            capabilities.SetCapability("accessKey", LT_ACCESS_KEY);
 
-            capabilities.SetCapability("name",
-            String.Format("{0}:{1}",
-            TestContext.CurrentContext.Test.ClassName,
-            TestContext.CurrentContext.Test.MethodName));
-            driver.Value = new RemoteWebDriver(new Uri(seleniumUri), capabilities, TimeSpan.FromSeconds(600));
-            Console.Out.WriteLine(driver);
+            DriverOptions options = browser switch
+            {
+                "chrome" => new ChromeOptions(),
+                "firefox" => new FirefoxOptions(),
+                _ => throw new ArgumentException($"Unsupported browser '{browser}', use chrome or firefox"),
+            };
+            options.BrowserVersion = version;
+            options.PlatformName = os;
+            options.AddAdditionalOption("LT:Options", ltOptions);
+
+            driver = new RemoteWebDriver(HubUrl, options.ToCapabilities(), SessionStartTimeout);
+            driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
         }
 
         [Test]
-       public void Todotest()
+        public void TodoTest()
         {
-            {
-                Console.WriteLine("Navigating to todos app.");
-                driver.Value.Navigate().GoToUrl("https://lambdatest.github.io/sample-todo-app/");
+            driver!.Navigate().GoToUrl("https://www.testmuai.com/selenium-playground/todo-app/");
 
-                driver.Value.FindElement(By.Name("li4")).Click();
-                Console.WriteLine("Clicking Checkbox");
-                driver.Value.FindElement(By.Name("li5")).Click();
+            IWebElement first = driver.FindElement(By.Name("li1"));
+            IWebElement second = driver.FindElement(By.Name("li2"));
+            first.Click();
+            second.Click();
+            Assert.That(first.Selected, Is.True, "first todo is ticked after clicking it");
+            Assert.That(second.Selected, Is.True, "second todo is ticked after clicking it");
 
-
-                // If both clicks worked, then te following List should have length 2
-                IList<IWebElement> elems = driver.Value.FindElements(By.ClassName("done-true"));
-                // so we'll assert that this is correct.
-                Assert.AreEqual(2, elems.Count);
-
-                Console.WriteLine("Entering Text");
-                driver.Value.FindElement(By.Id("sampletodotext")).SendKeys("Yey, Let's add it to list");
-                driver.Value.FindElement(By.Id("addbutton")).Click();
-
-
-                // lets also assert that the new todo we added is in the list
-                string spanText = driver.Value.FindElement(By.XPath("/html/body/div/div/div/ul/li[6]/span")).Text;
-                Assert.AreEqual("Yey, Let's add it to list", spanText);
-
-            }
+            driver.FindElement(By.Id("sampletodotext")).SendKeys("Yey, Let's add it to list");
+            driver.FindElement(By.Id("addbutton")).Click();
+            string added = driver.FindElement(By.XPath("//input[@name='li6']/following-sibling::span")).Text;
+            Assert.That(added, Is.EqualTo("Yey, Let's add it to list"), "text of the new 6th todo item");
         }
 
         [TearDown]
         public void Cleanup()
         {
-            bool passed = TestContext.CurrentContext.Result.Outcome.Status == NUnit.Framework.Interfaces.TestStatus.Passed;
+            if (driver == null)
+            {
+                return;
+            }
+            bool passed = TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Passed;
             try
             {
-                // Logs the result to LambdaTest
-                ((IJavaScriptExecutor)driver.Value).ExecuteScript("lambda-status=" + (passed ? "passed" : "failed"));
+                // Marks the test passed or failed on the LambdaTest dashboard.
+                ((IJavaScriptExecutor)driver).ExecuteScript("lambda-status=" + (passed ? "passed" : "failed"));
             }
             finally
             {
-                
-                // Terminates the remote webdriver session
-                driver.Value.Quit();
+                driver.Quit();
             }
         }
+
+        private static string RequiredEnv(string name) =>
+            Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
+                ? value
+                : throw new InvalidOperationException($"Set {name} before running the tests (see README).");
     }
 }
